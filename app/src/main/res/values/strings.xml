@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">CampusCore</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_in_headline">CampusCore Enterprise</string>
+    <string name="sign_in_subtitle">Unified School Operations, Tuition Ledger, REST API &amp; Zero-Trust Cyber Defense</string>
+    <string name="tagline_cross_platform">ANDROID • TABLET • DESKTOP • iOS CLOUD</string>
+    <string name="cd_campus_emblem">CampusCore Institutional Emblem</string>
+    <string name="cd_campus_hero">CampusCore Smart Campus Banner</string>
+    <string name="cd_security_banner">CampusCore CyberShield Defense Banner</string>
+    <string name="nav_overview">Overview</string>
+    <string name="nav_academics">Academics</string>
+    <string name="nav_payments">Payments</string>
+    <string name="nav_api">API</string>
+    <string name="nav_security">Security</string>
+    <string name="nav_translator">Translate</string>
+    <string name="action_open_translator">Open Multi-Language Translator</string>
+    <string name="status_online_sync">Online Sync</string>
+    <string name="status_offline_cache">Offline Cache</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_setup_guide">Setup Guide</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "CampusCore",
+  "description": "Cross-platform school management system with academic operations, tuition payment ledger, REST API gateway, and zero-trust cybersecurity controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

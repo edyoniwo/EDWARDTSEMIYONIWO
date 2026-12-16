@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated institutional operator profile and security posture settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this workspace." },
+        "displayName": { "type": "string", "description": "Operator display name (1-80 chars)." },
+        "email": { "type": "string", "description": "Verified Google account email." },
+        "institutionName": { "type": "string", "description": "School or campus name (2-100 chars)." },
+        "role": { "type": "string", "enum": ["ADMIN", "REGISTRAR", "FACULTY", "STUDENT"] },
+        "securityPosture": { "type": "string", "enum": ["ENFORCED", "ELEVATED", "STANDARD"] },
+        "flagSecureEnabled": { "type": "boolean", "description": "Whether FLAG_SECURE screen protection is enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "email", "institutionName", "role", "securityPosture", "flagSecureEnabled", "createdAt", "updatedAt"]
+    },
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "Academic student profile with GPA, attendance, and cross-platform device telemetry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "department": { "type": "string" },
+        "programLevel": { "type": "string", "enum": ["UNDERGRAD", "GRADUATE", "DIPLOMA", "FELLOW"] },
+        "gpa": { "type": "number" },
+        "attendanceRate": { "type": "integer" },
+        "enrollmentStatus": { "type": "string", "enum": ["ACTIVE", "HONORS", "ON_LEAVE", "PROBATION"] },
+        "advisorName": { "type": "string" },
+        "devicePlatform": { "type": "string", "enum": ["ANDROID", "IOS", "CROSS_PLATFORM"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentCode", "fullName", "department", "programLevel", "gpa", "attendanceRate", "enrollmentStatus", "advisorName", "devicePlatform", "createdAt", "updatedAt"]
+    },
+    "CourseRecord": {
+      "title": "CourseRecord",
+      "description": "Academic course schedule, capacity, and daily attendance tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseCode": { "type": "string" },
+        "title": { "type": "string" },
+        "instructor": { "type": "string" },
+        "scheduleSlot": { "type": "string" },
+        "room": { "type": "string" },
+        "enrolledCount": { "type": "integer" },
+        "capacity": { "type": "integer" },
+        "attendanceToday": { "type": "integer" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_SESSION", "COMPLETED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseCode", "title", "instructor", "scheduleSlot", "room", "enrolledCount", "capacity", "attendanceToday", "status", "createdAt", "updatedAt"]
+    },
+    "TuitionInvoice": {
+      "title": "TuitionInvoice",
+      "description": "Institutional fee invoice and cryptographically signed payment receipt ledger.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "category": { "type": "string", "enum": ["TUITION", "LAB_FEE", "LIBRARY", "HOSTEL", "SCHOLARSHIP_CREDIT"] },
+        "amountCents": { "type": "integer" },
+        "paidCents": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "GBP"] },
+        "paymentChannel": { "type": "string", "enum": ["PORTAL_CHECKOUT", "CARD_TOKEN", "ACH_EXTERNAL", "BURSAR_RECEIPT"] },
+        "receiptSignature": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "PARTIAL", "PAID", "VOID"] },
+        "dueDateLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "invoiceNumber", "studentId", "studentName", "category", "amountCents", "paidCents", "currency", "paymentChannel", "receiptSignature", "status", "dueDateLabel", "createdAt", "updatedAt"]
+    },
+    "ApiClientRecord": {
+      "title": "ApiClientRecord",
+      "description": "Registered cross-platform REST API client credentials (SHA-256 hashed).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "platform": { "type": "string", "enum": ["IOS_SWIFT", "ANDROID_KOTLIN", "WEB_PORTAL", "WEBHOOK_GATEWAY"] },
+        "keyPrefix": { "type": "string" },
+        "keySha256": { "type": "string" },
+        "scopesCsv": { "type": "string" },
+        "rateLimitRpm": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVOKED"] },
+        "lastUsedLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "platform", "keyPrefix", "keySha256", "scopesCsv", "rateLimitRpm", "status", "lastUsedLabel", "createdAt", "updatedAt"]
+    },
+    "SecurityEventRecord": {
+      "title": "SecurityEventRecord",
+      "description": "Immutable cybersecurity audit and attack prevention log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["AUTH_VERIFIED", "RATE_LIMIT_BLOCK", "HMAC_VERIFIED", "TAMPER_BLOCKED", "TOKEN_ROTATED", "API_REQUEST"] },
+        "severity": { "type": "string", "enum": ["INFO", "WARN", "CRITICAL"] },
+        "sourcePlatform": { "type": "string", "enum": ["ANDROID", "IOS", "API_GATEWAY"] },
+        "summary": { "type": "string" },
+        "payloadDigest": { "type": "string" },
+        "blocked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventType", "severity", "sourcePlatform", "summary", "payloadDigest", "blocked", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated operator profile and security settings."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentRecord" },
+      "description": "Student roster and academic performance records scoped to userId."
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseRecord" },
+      "description": "Course schedule and attendance metrics scoped to userId."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/TuitionInvoice" },
+      "description": "Tuition & fee invoice ledger scoped to userId."
+    },
+    "/users/{userId}/api_clients/{clientId}": {
+      "schema": { "$ref": "#/entities/ApiClientRecord" },
+      "description": "Cross-platform API client credentials scoped to userId."
+    },
+    "/users/{userId}/security_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityEventRecord" },
+      "description": "Immutable security telemetry and attack defense audit log scoped to userId."
+    }
+  }
+}

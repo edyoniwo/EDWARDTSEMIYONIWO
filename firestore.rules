@@ -1,0 +1,253 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isSha256Hex(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-fA-F0-9]{64}$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.institutionName is string && data.institutionName.size() >= 2 && data.institutionName.size() <= 100 &&
+             data.role in ['ADMIN', 'REGISTRAR', 'FACULTY', 'STUDENT'] &&
+             data.securityPosture in ['ENFORCED', 'ELEVATED', 'STANDARD'] &&
+             data.flagSecureEnabled is bool;
+    }
+
+    function isValidStudent(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.studentCode is string && data.studentCode.size() >= 3 && data.studentCode.size() <= 32 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+             data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+             data.programLevel in ['UNDERGRAD', 'GRADUATE', 'DIPLOMA', 'FELLOW'] &&
+             data.gpa is number && data.gpa >= 0.0 && data.gpa <= 4.0 &&
+             data.attendanceRate is int && data.attendanceRate >= 0 && data.attendanceRate <= 100 &&
+             data.enrollmentStatus in ['ACTIVE', 'HONORS', 'ON_LEAVE', 'PROBATION'] &&
+             data.advisorName is string && data.advisorName.size() >= 2 && data.advisorName.size() <= 80 &&
+             data.devicePlatform in ['ANDROID', 'IOS', 'CROSS_PLATFORM'];
+    }
+
+    function isValidCourse(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 24 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.instructor is string && data.instructor.size() >= 2 && data.instructor.size() <= 80 &&
+             data.scheduleSlot is string && data.scheduleSlot.size() >= 2 && data.scheduleSlot.size() <= 60 &&
+             data.room is string && data.room.size() >= 1 && data.room.size() <= 40 &&
+             data.enrolledCount is int && data.enrolledCount >= 0 && data.enrolledCount <= 1000 &&
+             data.capacity is int && data.capacity >= 1 && data.capacity <= 1000 &&
+             data.attendanceToday is int && data.attendanceToday >= 0 &&
+             data.enrolledCount <= data.capacity &&
+             data.attendanceToday <= data.enrolledCount &&
+             data.status in ['OPEN', 'IN_SESSION', 'COMPLETED'];
+    }
+
+    function isValidInvoice(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 3 && data.invoiceNumber.size() <= 32 &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 80 &&
+             data.category in ['TUITION', 'LAB_FEE', 'LIBRARY', 'HOSTEL', 'SCHOLARSHIP_CREDIT'] &&
+             data.amountCents is int && data.amountCents >= 100 && data.amountCents <= 100000000 &&
+             data.paidCents is int && data.paidCents >= 0 && data.paidCents <= data.amountCents &&
+             data.currency in ['USD', 'EUR', 'GBP'] &&
+             data.paymentChannel in ['PORTAL_CHECKOUT', 'CARD_TOKEN', 'ACH_EXTERNAL', 'BURSAR_RECEIPT'] &&
+             isSha256Hex(data.receiptSignature) &&
+             data.status in ['PENDING', 'PARTIAL', 'PAID', 'VOID'] &&
+             data.dueDateLabel is string && data.dueDateLabel.size() >= 2 && data.dueDateLabel.size() <= 40;
+    }
+
+    function isValidApiClient(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.platform in ['IOS_SWIFT', 'ANDROID_KOTLIN', 'WEB_PORTAL', 'WEBHOOK_GATEWAY'] &&
+             data.keyPrefix is string && data.keyPrefix.size() >= 8 && data.keyPrefix.size() <= 24 &&
+             isSha256Hex(data.keySha256) &&
+             data.scopesCsv is string && data.scopesCsv.size() >= 3 && data.scopesCsv.size() <= 200 &&
+             data.rateLimitRpm is int && data.rateLimitRpm >= 10 && data.rateLimitRpm <= 5000 &&
+             data.status in ['ACTIVE', 'REVOKED'] &&
+             data.lastUsedLabel is string && data.lastUsedLabel.size() >= 2 && data.lastUsedLabel.size() <= 40;
+    }
+
+    function isValidSecurityEvent(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.eventType in ['AUTH_VERIFIED', 'RATE_LIMIT_BLOCK', 'HMAC_VERIFIED', 'TAMPER_BLOCKED', 'TOKEN_ROTATED', 'API_REQUEST'] &&
+             data.severity in ['INFO', 'WARN', 'CRITICAL'] &&
+             data.sourcePlatform in ['ANDROID', 'IOS', 'API_GATEWAY'] &&
+             data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 200 &&
+             isSha256Hex(data.payloadDigest) &&
+             data.blocked is bool;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'institutionName', 'role', 'securityPosture', 'flagSecureEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'institutionName', 'role', 'securityPosture', 'flagSecureEnabled', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'institutionName', 'role', 'securityPosture', 'flagSecureEnabled', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /students/{studentId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(studentId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(studentId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'studentCode', 'fullName', 'department', 'programLevel', 'gpa', 'attendanceRate', 'enrollmentStatus', 'advisorName', 'devicePlatform', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'studentCode', 'fullName', 'department', 'programLevel', 'gpa', 'attendanceRate', 'enrollmentStatus', 'advisorName', 'devicePlatform', 'createdAt', 'updatedAt']) &&
+                         isValidStudent(incoming()) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(studentId) &&
+                         isValidStudent(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['studentCode', 'fullName', 'department', 'programLevel', 'gpa', 'attendanceRate', 'enrollmentStatus', 'advisorName', 'devicePlatform', 'updatedAt']);
+      }
+
+      match /courses/{courseId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(courseId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(courseId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'courseCode', 'title', 'instructor', 'scheduleSlot', 'room', 'enrolledCount', 'capacity', 'attendanceToday', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'courseCode', 'title', 'instructor', 'scheduleSlot', 'room', 'enrolledCount', 'capacity', 'attendanceToday', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidCourse(incoming()) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(courseId) &&
+                         isValidCourse(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['courseCode', 'title', 'instructor', 'scheduleSlot', 'room', 'enrolledCount', 'capacity', 'attendanceToday', 'status', 'updatedAt']);
+      }
+
+      match /invoices/{invoiceId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(invoiceId);
+        allow delete: if isOwner(userId) && isValidId(invoiceId) && (existing().status == 'PENDING' || existing().status == 'VOID');
+
+        allow create: if isOwner(userId) &&
+                         isValidId(invoiceId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'invoiceNumber', 'studentId', 'studentName', 'category', 'amountCents', 'paidCents', 'currency', 'paymentChannel', 'receiptSignature', 'status', 'dueDateLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'invoiceNumber', 'studentId', 'studentName', 'category', 'amountCents', 'paidCents', 'currency', 'paymentChannel', 'receiptSignature', 'status', 'dueDateLabel', 'createdAt', 'updatedAt']) &&
+                         isValidInvoice(incoming()) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        // Terminal State Locking: PAID and VOID invoices are immutable
+        allow update: if isOwner(userId) &&
+                         isValidId(invoiceId) &&
+                         isValidInvoice(incoming()) &&
+                         existing().status != 'PAID' &&
+                         existing().status != 'VOID' &&
+                         incoming().userId == existing().userId &&
+                         incoming().invoiceNumber == existing().invoiceNumber &&
+                         incoming().studentId == existing().studentId &&
+                         incoming().amountCents == existing().amountCents &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['paidCents', 'paymentChannel', 'receiptSignature', 'status', 'updatedAt']);
+      }
+
+      match /api_clients/{clientId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(clientId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(clientId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'name', 'platform', 'keyPrefix', 'keySha256', 'scopesCsv', 'rateLimitRpm', 'status', 'lastUsedLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'platform', 'keyPrefix', 'keySha256', 'scopesCsv', 'rateLimitRpm', 'status', 'lastUsedLabel', 'createdAt', 'updatedAt']) &&
+                         isValidApiClient(incoming()) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        // Terminal State Locking: REVOKED API clients cannot be reactivated
+        allow update: if isOwner(userId) &&
+                         isValidId(clientId) &&
+                         isValidApiClient(incoming()) &&
+                         existing().status != 'REVOKED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().keyPrefix == existing().keyPrefix &&
+                         incoming().keySha256 == existing().keySha256 &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rateLimitRpm', 'scopesCsv', 'lastUsedLabel', 'updatedAt']);
+      }
+
+      match /security_events/{eventId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(eventId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(eventId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'eventType', 'severity', 'sourcePlatform', 'summary', 'payloadDigest', 'blocked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'eventType', 'severity', 'sourcePlatform', 'summary', 'payloadDigest', 'blocked', 'createdAt', 'updatedAt']) &&
+                         isValidSecurityEvent(incoming()) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        // Immutable audit trail
+        allow update, delete: if false;
+      }
+    }
+  }
+}
